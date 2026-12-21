@@ -22,3 +22,19 @@ public/index.html.
 
 La reconstrucción del frontend queda fuera del alcance
 de la POC, centrada en BookingService.
+
+## Separacion del alcance de la POC
+
+Los cambios experimentales del frontend se conservan en la rama
+fix/frontend-dependencies, a partir del commit b64d8fb.
+
+Durante su validacion, Dependency Review y Grype detectaron
+vulnerabilidades en las dependencias npm resueltas.
+
+Se restaura WebApp a su estado original para mantener la POC
+centrada en BookingService. Las vulnerabilidades detectadas
+y los problemas de compilacion quedan pendientes de resolucion.
+
+El workflow mantiene la deteccion de cambios de WebApp y exige
+un lockfile para futuras modificaciones. No se desactivan los
+controles de seguridad.

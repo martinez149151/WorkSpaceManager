@@ -97,6 +97,12 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
+      - name: Verificar lockfile de dependencias
+        run: |
+          if [ ! -f package-lock.json ]; then
+            echo "::error::WebApp requiere package-lock.json"
+            exit 1
+          fi
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: CI=true npm test -- --watchAll=false --passWithNoTests
       - run: CI=true npm run build

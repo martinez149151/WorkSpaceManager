@@ -55,7 +55,7 @@ class ChurnTests(unittest.TestCase):
             ]
 
             with patch.object(sys, "argv", args):
-                with patch.object(churn, "run", return_value="10\t2\ttools/a.py"):
+                with patch.object(churn, "git_diff", return_value="10\t2\ttools/a.py"):
                     with redirect_stdout(io.StringIO()):
                         self.assertEqual(churn.main(), 0)
 
@@ -64,15 +64,21 @@ class ChurnTests(unittest.TestCase):
 
     def test_main_history(self):
         with patch.object(sys, "argv", ["churn.py", "--mode", "history"]):
-            with patch.object(churn, "run", return_value="") as run:
+            with patch.object(churn, "git_history", return_value="") as run:
                 with redirect_stdout(io.StringIO()):
                     self.assertEqual(churn.main(), 0)
-                self.assertEqual(run.call_args.args[0][1], "log")
+                run.assert_called_once_with(30)
 
     def test_run(self):
         with patch.object(churn.subprocess, "run") as run:
             run.return_value.stdout = "resultado"
-            self.assertEqual(churn.run(["git", "diff", "--numstat", "main...HEAD", "--"]), "resultado")
+            self.assertEqual(churn.git_diff("main", "HEAD"), "resultado")
+
+
+    def test_git_history(self):
+        with patch.object(churn.subprocess, "run") as run:
+            run.return_value.stdout = "historial"
+            self.assertEqual(churn.git_history(30), "historial")
 
 
 class DoraTests(unittest.TestCase):
@@ -309,9 +315,9 @@ class SecurityTests(unittest.TestCase):
     def test_valid_git_ref(self):
         self.assertEqual(churn.git_ref("origin/main"), "origin/main")
 
-    def test_invalid_git_command(self):
+    def test_invalid_history_days(self):
         with self.assertRaises(ValueError):
-            churn.run(["git", "status"])
+            churn.git_history(-1)
 
     def test_invalid_github_endpoint(self):
         for value in ("--help", "../test", "https://example.com"):

@@ -37,7 +37,7 @@ public class HealthEndpointTests
     }
 
     [SkippableFact]
-    public async Task Health_responde_200_con_la_base_de_datos_disponible()
+    public async Task HealthResponde200ConLaBaseDeDatosDisponible()
     {
         Skip.If(string.IsNullOrEmpty(BookingApiFactory.ConnectionString),
             "Define TEST_DB_CONNECTION para ejecutar esta prueba");

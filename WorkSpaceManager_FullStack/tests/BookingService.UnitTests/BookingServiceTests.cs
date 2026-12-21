@@ -22,7 +22,7 @@ public class BookingServiceTests
     }
 
     [Fact]
-    public async Task CreateBooking_sin_escritorio_ni_sala_devuelve_error()
+    public async Task CreateBookingSinEscritorioNiSalaDevuelveError()
     {
         var request = new CreateBookingRequest
         {
@@ -38,7 +38,7 @@ public class BookingServiceTests
     }
 
     [Fact]
-    public async Task CreateBooking_con_escritorio_y_sala_devuelve_error()
+    public async Task CreateBookingConEscritorioYSalaDevuelveError()
     {
         var request = new CreateBookingRequest
         {
@@ -56,7 +56,7 @@ public class BookingServiceTests
     }
 
     [Fact]
-    public async Task CreateBooking_con_fin_anterior_al_inicio_devuelve_error()
+    public async Task CreateBookingConFinAnteriorAlInicioDevuelveError()
     {
         var request = new CreateBookingRequest
         {
@@ -73,7 +73,7 @@ public class BookingServiceTests
     }
 
     [Fact]
-    public void CreateBookingRequest_sin_escritorio_no_supera_la_validacion_de_datos()
+    public void CreateBookingRequestSinEscritorioNoSuperaLaValidacionDeDatos()
     {
         var request = new CreateBookingRequest { BookingDate = DateTime.Today };
         var results = new List<ValidationResult>();
@@ -85,7 +85,7 @@ public class BookingServiceTests
     }
 
     [Fact]
-    public void ApiResponse_correcta_y_de_error()
+    public void ApiResponseCorrectaYDeError()
     {
         var ok = ApiResponse<string>.SuccessResponse("dato");
         var error = ApiResponse<string>.ErrorResponse("fallo", "detalle");

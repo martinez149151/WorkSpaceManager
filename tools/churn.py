@@ -26,27 +26,21 @@ def git_ref(value):
     return value
 
 
-def run(cmd):
-    if (
-        len(cmd) == 5
-        and cmd[:3] == ["git", "diff", "--numstat"]
-        and cmd[4] == "--"
-    ):
-        base, head = cmd[3].split("...")
-        safe_cmd = ["git", "diff", "--numstat",
-                    git_ref(base) + "..." + git_ref(head), "--"]
-    elif (
-        len(cmd) == 5
-        and cmd[:2] == ["git", "log"]
-        and re.fullmatch(r"--since=[0-9]+[.]days", cmd[2])
-        and cmd[3:] == ["--numstat", "--format="]
-    ):
-        safe_cmd = ["git", "log", cmd[2], "--numstat", "--format="]
-    else:
-        raise ValueError("Comando Git no permitido")
-
+def git_diff(base, head):
+    revision = git_ref(base) + "..." + git_ref(head)
     return subprocess.run(
-        safe_cmd, check=True, capture_output=True, text=True
+        ["git", "diff", "--numstat", revision, "--"],
+        check=True, capture_output=True, text=True
+    ).stdout
+
+
+def git_history(days):
+    days = int(days)
+    if not 1 <= days <= 3650:
+        raise ValueError("Periodo no permitido")
+    return subprocess.run(
+        ["git", "log", f"--since={days}.days", "--numstat", "--format="],
+        check=True, capture_output=True, text=True
     ).stdout
 
 
@@ -111,10 +105,10 @@ def main():
     args = ap.parse_args()
 
     if args.mode == "pr":
-        text = run(["git", "diff", "--numstat", f"{args.base}...{args.head}", "--"])
+        text = git_diff(args.base, args.head)
         title = f"Code churn del Pull Request ({args.base}...{args.head})"
     else:
-        text = run(["git", "log", f"--since={args.days}.days", "--numstat", "--format="])
+        text = git_history(args.days)
         title = f"Code churn de los últimos {args.days} días"
 
     files = parse_numstat(text)
