@@ -32,7 +32,7 @@ jobs:
       DB_NAME: WorkSpaceManager_prod
       SA_PASSWORD: ${{ secrets.SA_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Entrar en GHCR
         run: printf '%s\n' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
       - name: Redesplegar la version estable

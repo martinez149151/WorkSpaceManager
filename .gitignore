@@ -156,3 +156,9 @@ coverage/
 *.swo
 *~
 deploy/.env
+
+# Python tests and coverage
+__pycache__/
+*.pyc
+.coverage
+coverage-python.xml

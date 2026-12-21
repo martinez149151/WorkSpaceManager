@@ -19,7 +19,7 @@ jobs:
     env:
       SERVICE: ${{ inputs.service }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Comprobar que existen pruebas unitarias
         id: tests
         run: |
@@ -30,7 +30,7 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
             echo "::notice::$SERVICE aun no tiene pruebas unitarias"
           fi
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         if: steps.tests.outputs.exists == 'true'
         with:
           dotnet-version: 8.0.x
@@ -44,7 +44,7 @@ jobs:
           dotnet test "$p" -c Release --no-restore --collect:"XPlat Code Coverage" --results-directory ./coverage
       - name: Guardar cobertura
         if: steps.tests.outputs.exists == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: coverage-${{ inputs.service }}
           path: coverage/**/coverage.cobertura.xml
@@ -69,7 +69,7 @@ jobs:
           --health-timeout 5s
           --health-retries 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Comprobar que existen pruebas de integracion
         id: tests
         run: |
@@ -80,7 +80,7 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
             echo "::notice::$SERVICE aun no tiene pruebas de integracion"
           fi
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         if: steps.tests.outputs.exists == 'true'
         with:
           dotnet-version: 8.0.x

@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
       - name: Buscar secretos nuevos (se ignora la linea base)
@@ -35,8 +35,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/dependency-review-action@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4
         with:
           fail-on-severity: high
           deny-licenses: GPL-2.0-only, GPL-3.0-only, AGPL-3.0-only
@@ -46,8 +46,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: 8.0.x
       - name: Restaurar dependencias NuGet
@@ -59,7 +59,7 @@ jobs:
       - name: Generar el SBOM (CycloneDX)
         run: syft dir:WorkSpaceManager_FullStack/src -o cyclonedx-json=sbom.cdx.json
       - name: Guardar el SBOM
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: sbom-cyclonedx
           path: sbom.cdx.json
@@ -67,16 +67,16 @@ jobs:
         run: grype sbom:sbom.cdx.json --only-fixed --fail-on critical
       - name: Licencias (bloquea GPL y AGPL)
         run: |
-          dotnet tool install --global nuget-license
+          dotnet tool install --global nuget-license --version 3.0.0
           export PATH="$PATH:$HOME/.dotnet/tools"
-          nuget-license -i WorkSpaceManager.sln -t -o JsonPretty > licenses.json
+          nuget-license -i WorkSpaceManager.sln -t --override-package-information .github/license-overrides.json -o JsonPretty > licenses.json
           jq -r '.[] | "\(.PackageId) \(.PackageVersion) \(.License)"' licenses.json | sort -u > licenses.txt
           if jq -e '[.[] | select((.License // "") | tostring | test("AGPL|(^|[^L])GPL"))] | length > 0' licenses.json; then
             echo "::error::Hay dependencias con licencia GPL o AGPL"
             exit 1
           fi
       - name: Guardar el informe de licencias
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: licencias
           path: licenses.txt
@@ -93,10 +93,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: head
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.base_ref }}
           path: base
@@ -115,7 +115,7 @@ jobs:
           gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file diff.md
           gh pr edit "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --add-label dependencies-changed
       - name: Guardar el diff
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: sbom-diff
           path: diff.md
