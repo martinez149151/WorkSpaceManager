@@ -153,7 +153,7 @@ jobs:
       - name: Formato del codigo nuevo (dotnet format)
         if: github.event_name == 'pull_request'
         run: |
-          files=$(git diff --name-only --diff-filter=ACMR "origin/${{ github.base_ref }}...HEAD" -- '*.cs' | tr '\n' ' ')
+          files=$(git diff --name-only --diff-filter=ACMR "origin/$GITHUB_BASE_REF...HEAD" -- '*.cs' | tr '\n' ' ')
           if [ -z "$files" ]; then
             echo "No hay ficheros .cs modificados"
           else
@@ -163,11 +163,13 @@ jobs:
         if: ${{ vars.SONAR_PROJECT_KEY != '' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) }}
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
         run: |
           dotnet tool install --global dotnet-sonarscanner
-          dotnet sonarscanner begin /k:"${{ vars.SONAR_PROJECT_KEY }}" /o:"${{ vars.SONAR_ORGANIZATION }}" /d:sonar.token="$SONAR_TOKEN" /d:sonar.host.url="https://sonarcloud.io" /d:sonar.cs.opencover.reportsPaths="**/coverage.opencover.xml" /d:sonar.qualitygate.wait=true
+          dotnet sonarscanner begin /k:"$SONAR_PROJECT_KEY" /o:"$SONAR_ORGANIZATION" /d:sonar.token="$SONAR_TOKEN" /d:sonar.host.url="https://sonarcloud.io" /d:sonar.cs.opencover.reportsPaths="**/coverage.opencover.xml" /d:sonar.qualitygate.wait=true
           dotnet build WorkSpaceManager.sln -c Release
-          dotnet test WorkSpaceManager.sln -c Release --no-build --filter "FullyQualifiedName~UnitTests" --collect:"XPlat Code Coverage" -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
+          dotnet test WorkSpaceManager_FullStack/tests/BookingService.UnitTests/BookingService.UnitTests.csproj -c Release --no-build --collect:"XPlat Code Coverage" -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
           dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
 
   churn:
@@ -180,7 +182,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Calcular el churn del diff
-        run: python3 tools/churn.py --mode pr --base "origin/${{ github.base_ref }}" --head HEAD --warn-lines 500 --csv churn.csv --summary "$GITHUB_STEP_SUMMARY"
+        run: python3 tools/churn.py --mode pr --base "origin/$GITHUB_BASE_REF" --head HEAD --warn-lines 500 --csv churn.csv --summary "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: churn

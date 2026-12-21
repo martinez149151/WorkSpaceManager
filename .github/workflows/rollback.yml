@@ -26,6 +26,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       IMAGE_TAG: ${{ inputs.image_tag }}
+      AFFECTED: ${{ inputs.affected }}
       ENV_NAME: production
       HOST_PORT: "5001"
       DB_NAME: WorkSpaceManager_prod
@@ -33,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Entrar en GHCR
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+        run: printf '%s\n' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
       - name: Redesplegar la version estable
         run: |
           export IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}/booking"
@@ -43,5 +44,5 @@ jobs:
       - name: Registrar el rollback (alimenta el Change Failure Rate)
         run: |
           gh issue create --repo "$GITHUB_REPOSITORY" --label rollback \
-            --title "Rollback de produccion a ${{ inputs.image_tag }}" \
-            --body "Versión afectada: ${{ inputs.affected }}"
+            --title "Rollback de produccion a $IMAGE_TAG" \
+            --body "Versión afectada: $AFFECTED"

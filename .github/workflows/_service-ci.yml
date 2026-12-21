@@ -16,27 +16,30 @@ jobs:
     name: Pruebas unitarias
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      SERVICE: ${{ inputs.service }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 8.0.x
-          cache: true
-          cache-dependency-path: '**/packages.lock.json'
       - name: Comprobar que existen pruebas unitarias
         id: tests
         run: |
-          p="WorkSpaceManager_FullStack/tests/${{ inputs.service }}.UnitTests"
+          p="WorkSpaceManager_FullStack/tests/${SERVICE}.UnitTests"
           if [ -d "$p" ]; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::${{ inputs.service }} aun no tiene pruebas unitarias"
+            echo "::notice::$SERVICE aun no tiene pruebas unitarias"
           fi
+      - uses: actions/setup-dotnet@v4
+        if: steps.tests.outputs.exists == 'true'
+        with:
+          dotnet-version: 8.0.x
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
       - name: Restaurar y probar
         if: steps.tests.outputs.exists == 'true'
         run: |
-          p="WorkSpaceManager_FullStack/tests/${{ inputs.service }}.UnitTests"
+          p="WorkSpaceManager_FullStack/tests/${SERVICE}.UnitTests"
           dotnet restore "$p" --locked-mode
           dotnet test "$p" -c Release --no-restore --collect:"XPlat Code Coverage" --results-directory ./coverage
       - name: Guardar cobertura
@@ -50,6 +53,8 @@ jobs:
     name: Pruebas de integracion
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      SERVICE: ${{ inputs.service }}
     services:
       sqlserver:
         image: mcr.microsoft.com/mssql/server:2022-latest
@@ -65,26 +70,27 @@ jobs:
           --health-retries 12
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 8.0.x
-          cache: true
-          cache-dependency-path: '**/packages.lock.json'
       - name: Comprobar que existen pruebas de integracion
         id: tests
         run: |
-          p="WorkSpaceManager_FullStack/tests/${{ inputs.service }}.IntegrationTests"
+          p="WorkSpaceManager_FullStack/tests/${SERVICE}.IntegrationTests"
           if [ -d "$p" ]; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::${{ inputs.service }} aun no tiene pruebas de integracion"
+            echo "::notice::$SERVICE aun no tiene pruebas de integracion"
           fi
+      - uses: actions/setup-dotnet@v4
+        if: steps.tests.outputs.exists == 'true'
+        with:
+          dotnet-version: 8.0.x
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
       - name: Restaurar y probar
         if: steps.tests.outputs.exists == 'true'
         env:
           TEST_DB_CONNECTION: "Server=localhost,1433;Database=WorkSpaceManager_Test;User Id=sa;Password=Ci-only-Passw0rd-123;TrustServerCertificate=True"
         run: |
-          p="WorkSpaceManager_FullStack/tests/${{ inputs.service }}.IntegrationTests"
+          p="WorkSpaceManager_FullStack/tests/${SERVICE}.IntegrationTests"
           dotnet restore "$p" --locked-mode
           dotnet test "$p" -c Release --no-restore

@@ -50,6 +50,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
+      - name: Restaurar dependencias NuGet
+        run: dotnet restore WorkSpaceManager.sln --locked-mode
       - name: Instalar Syft y Grype
         run: |
           curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh | sh -s -- -b /usr/local/bin
@@ -89,6 +91,7 @@ jobs:
       pull-requests: write
     env:
       GH_TOKEN: ${{ github.token }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -109,8 +112,8 @@ jobs:
       - name: Comentar en el Pull Request y etiquetar
         if: steps.diff.outputs.changed == 'true'
         run: |
-          gh pr comment ${{ github.event.pull_request.number }} --repo "$GITHUB_REPOSITORY" --body-file diff.md
-          gh pr edit ${{ github.event.pull_request.number }} --repo "$GITHUB_REPOSITORY" --add-label dependencies-changed
+          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file diff.md
+          gh pr edit "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --add-label dependencies-changed
       - name: Guardar el diff
         uses: actions/upload-artifact@v4
         with:
