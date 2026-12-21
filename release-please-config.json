@@ -1,0 +1,12 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "separate-pull-requests": true,
+  "packages": {
+    "WorkSpaceManager_FullStack/src/Services/BookingService": { "release-type": "simple", "component": "booking" },
+    "WorkSpaceManager_FullStack/src/Services/Identity": { "release-type": "simple", "component": "identity" },
+    "WorkSpaceManager_FullStack/src/Services/SpaceManagementService": { "release-type": "simple", "component": "space" },
+    "WorkSpaceManager_FullStack/src/Services/Audit": { "release-type": "simple", "component": "audit" },
+    "WorkSpaceManager_FullStack/src/Services/ApiGateway": { "release-type": "simple", "component": "gateway" },
+    "WorkSpaceManager_FullStack/src/WebApp": { "release-type": "simple", "component": "webapp" }
+  }
+}

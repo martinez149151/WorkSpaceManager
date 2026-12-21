@@ -1,0 +1,19 @@
+name: Incidente de produccion
+description: Registro de una caida o fallo critico en produccion
+title: "Incidente: "
+labels: ["incident"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Versión afectada
+      description: Etiqueta o SHA del despliegue que causo el incidente (por ejemplo sha-1a2b3c4)
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Descripcion
+      description: Que ha fallado y cual es el impacto
+    validations:
+      required: true

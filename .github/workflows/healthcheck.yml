@@ -1,0 +1,42 @@
+name: Healthcheck
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  deployments: read
+
+jobs:
+  probe:
+    name: Sondeo de produccion
+    runs-on: [self-hosted, poc-prod]
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      URL: http://localhost:5001/health
+    steps:
+      - name: Sondear tres veces y gestionar el ticket de incidencia
+        run: |
+          r=()
+          for i in 1 2 3; do
+            if curl -fsS --max-time 5 "$URL" > /dev/null; then r+=(1); else r+=(0); fi
+            if [ "$i" -lt 3 ]; then sleep 10; fi
+          done
+          echo "Resultados del sondeo: ${r[*]}"
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --label incident --state open --json number --jq '.[0].number // empty')
+          if [ "${r[0]}${r[1]}" = "00" ]; then
+            if [ -z "$open" ]; then
+              ver=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=production&per_page=1" --jq '.[0].sha // "desconocida"' | cut -c1-7)
+              body=$(printf 'Detectado: %s\n\nVersión afectada: sha-%s\n\nEl /health de produccion no responde (dos fallos consecutivos).' "$(date -u +%FT%TZ)" "$ver")
+              gh issue create --repo "$GITHUB_REPOSITORY" --label incident --title "Incidente: produccion no responde" --body "$body"
+            else
+              echo "Ya hay un incidente abierto (#$open)"
+            fi
+          elif [ "${r[*]}" = "1 1 1" ] && [ -n "$open" ]; then
+            gh issue comment "$open" --repo "$GITHUB_REPOSITORY" --body "Restaurado: $(date -u +%FT%TZ) (tres comprobaciones seguidas correctas)"
+            gh issue close "$open" --repo "$GITHUB_REPOSITORY"
+          fi

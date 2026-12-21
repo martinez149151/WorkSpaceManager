@@ -1,0 +1,21 @@
+# Servicio Booking. Se despliega una vez por entorno con -p wsm-<entorno>
+services:
+  booking:
+    image: ${IMAGE:?Falta IMAGE}:${IMAGE_TAG:?Falta IMAGE_TAG}
+    container_name: wsm-booking-${ENV_NAME:?Falta ENV_NAME}
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: "Server=wsm-sqlserver;Database=${DB_NAME:?Falta DB_NAME};User Id=sa;Password=${SA_PASSWORD:?Falta SA_PASSWORD};TrustServerCertificate=True;"
+      Keycloak__Authority: ${KEYCLOAK_AUTHORITY:-http://keycloak:8080}
+      Keycloak__Realm: ${KEYCLOAK_REALM:-alpha-bank-realm}
+      Keycloak__Audience: ${KEYCLOAK_AUDIENCE:-workspace-manager-api}
+    ports:
+      - "${HOST_PORT:?Falta HOST_PORT}:8080"
+    networks:
+      - wsm-net
+
+networks:
+  wsm-net:
+    external: true
+    name: wsm-net

@@ -1,0 +1,25 @@
+name: Churn semanal
+
+on:
+  schedule:
+    - cron: '0 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  churn:
+    name: Code churn de los ultimos 30 dias
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Calcular el churn del historial
+        run: python3 tools/churn.py --mode history --days 30 --top 15 --warn-lines 500 --csv churn-30d.csv --summary "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: churn-30d
+          path: churn-30d.csv
