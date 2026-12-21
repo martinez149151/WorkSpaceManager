@@ -1,0 +1,122 @@
+name: CD
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'WorkSpaceManager_FullStack/src/Services/BookingService/**'
+      - 'WorkSpaceManager_FullStack/src/Shared/**'
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Entorno de destino
+        type: choice
+        options: [staging, production]
+        default: staging
+
+concurrency:
+  group: cd-${{ github.event.inputs.target || 'staging' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    name: Construir y publicar la imagen (una vez)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Nombre de la imagen
+        id: meta
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/booking"
+          tag="sha-${GITHUB_SHA::7}"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: WorkSpaceManager_FullStack/src
+          file: WorkSpaceManager_FullStack/src/Services/BookingService/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy-staging:
+    permissions:
+      contents: read
+      packages: read
+    name: Desplegar en staging
+    needs: build
+    if: github.event_name == 'push' || github.event.inputs.target == 'staging'
+    runs-on: [self-hosted, poc-prod]
+    timeout-minutes: 15
+    environment:
+      name: staging
+      url: http://localhost:5101/health
+    env:
+      IMAGE: ${{ needs.build.outputs.image }}
+      IMAGE_TAG: ${{ needs.build.outputs.tag }}
+      ENV_NAME: staging
+      HOST_PORT: "5101"
+      DB_NAME: WorkSpaceManager_staging
+      SA_PASSWORD: ${{ secrets.SA_PASSWORD }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Entrar en GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s\n' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Desplegar
+        run: |
+          docker compose -f deploy/docker-compose.db.yml -p wsm-db up -d --wait
+          docker compose -f deploy/docker-compose.app.yml -p "wsm-$ENV_NAME" up -d --pull always
+      - name: Prueba de humo
+        run: curl --retry 30 --retry-delay 3 --retry-all-errors -fsS "http://localhost:$HOST_PORT/health"
+
+  deploy-production:
+    permissions:
+      contents: read
+      packages: read
+    name: Desplegar en produccion
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.target == 'production'
+    runs-on: [self-hosted, poc-prod]
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: http://localhost:5001/health
+    env:
+      IMAGE: ${{ needs.build.outputs.image }}
+      IMAGE_TAG: ${{ needs.build.outputs.tag }}
+      ENV_NAME: production
+      HOST_PORT: "5001"
+      DB_NAME: WorkSpaceManager_prod
+      SA_PASSWORD: ${{ secrets.SA_PASSWORD }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Entrar en GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s\n' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Desplegar
+        run: |
+          docker compose -f deploy/docker-compose.db.yml -p wsm-db up -d --wait
+          docker compose -f deploy/docker-compose.app.yml -p "wsm-$ENV_NAME" up -d --pull always
+      - name: Prueba de humo
+        run: curl --retry 30 --retry-delay 3 --retry-all-errors -fsS "http://localhost:$HOST_PORT/health"

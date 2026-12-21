@@ -1,0 +1,27 @@
+[
+    {
+        "Id": "Microsoft.Data.SqlClient.SNI.runtime",
+        "Version": "5.1.0",
+        "License": "LicenseRef-Microsoft-SNI"
+    },
+    {
+        "Id": "Ocelot",
+        "Version": "20.0.0",
+        "License": "MIT"
+    },
+    {
+        "Id": "BCrypt.Net-Next",
+        "Version": "4.0.3",
+        "License": "MIT"
+    },
+    {
+        "Id": "Microsoft.OpenApi",
+        "Version": "1.2.3",
+        "License": "MIT"
+    },
+    {
+        "Id": "Validation",
+        "Version": "2.4.18",
+        "License": "MS-PL"
+    }
+]

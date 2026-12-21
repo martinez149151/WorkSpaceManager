@@ -1,0 +1,31 @@
+name: DORA
+
+on:
+  workflow_run:
+    workflows: [CD, Rollback]
+    types: [completed]
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  deployments: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  metrics:
+    name: Calcular metricas DORA
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Calcular
+        run: python3 tools/dora.py --repo "$GITHUB_REPOSITORY" --environment production --days 30 --out dora-metrics.json --summary "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dora-metrics
+          path: dora-metrics.json

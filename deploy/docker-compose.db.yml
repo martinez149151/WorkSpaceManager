@@ -1,0 +1,28 @@
+# Base de datos compartida por los entornos de la POC (se arranca una sola vez)
+name: wsm-db
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: wsm-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${SA_PASSWORD:?Falta SA_PASSWORD}
+    ports:
+      - "127.0.0.1:14330:1433"
+    volumes:
+      - sqldata:/var/opt/mssql
+    networks:
+      - wsm-net
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  sqldata:
+
+networks:
+  wsm-net:
+    name: wsm-net

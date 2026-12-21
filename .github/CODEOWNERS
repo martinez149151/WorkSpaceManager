@@ -1,0 +1,10 @@
+# Cada carpeta tiene un responsable. Sustituir USUARIO por el usuario de GitHub.
+/WorkSpaceManager_FullStack/src/Services/BookingService/        @martinez149151
+/WorkSpaceManager_FullStack/src/Services/Identity/              @martinez149151
+/WorkSpaceManager_FullStack/src/Services/SpaceManagementService/ @martinez149151
+/WorkSpaceManager_FullStack/src/Services/Audit/                 @martinez149151
+/WorkSpaceManager_FullStack/src/Services/ApiGateway/            @martinez149151
+/WorkSpaceManager_FullStack/src/Shared/                         @martinez149151
+/WorkSpaceManager_FullStack/src/WebApp/                         @martinez149151
+/deploy/                                                        @martinez149151
+/.github/                                                       @martinez149151

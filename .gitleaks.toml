@@ -1,0 +1,37 @@
+title = "WorkSpaceManager - configuracion de Gitleaks"
+
+[extend]
+useDefault = true
+
+# Reglas propias: las reglas por defecto no detectan estas credenciales
+[[rules]]
+id = "sql-connection-password"
+description = "Contraseña dentro de una cadena de conexion"
+regex = '''(?i)password\s*=\s*[^;"'\s$]{6,}'''
+keywords = ["password"]
+
+[[rules]]
+id = "jwt-secret-in-config"
+description = "Secreto JWT escrito en un appsettings"
+regex = '''(?i)"(?:jwt)?secret(?:key)?"\s*:\s*"[^"]{12,}"'''
+keywords = ["secret"]
+path = '''appsettings.*\.json$'''
+
+[[rules]]
+id = "sa-password-in-ci"
+description = "Contraseña de SQL Server escrita en un workflow o compose"
+regex = '''(?i)(?:sa_password|mssql_sa_password)\s*[:=]\s*["']?[^\s"'$?]{6,}'''
+keywords = ["sa_password"]
+
+[allowlist]
+description = "Valores de ejemplo, contraseñas solo de prueba y ficheros generados"
+regexes = [
+  '''your-client-secret-here''',
+  '''Ci-only-Passw0rd-123''',
+  '''Cambiar-Esta-Passw0rd-123''',
+]
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)package-lock\.json$''',
+  '''\.gitleaks-baseline\.json$''',
+]
