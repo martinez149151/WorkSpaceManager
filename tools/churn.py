@@ -7,13 +7,47 @@ Modos:
 """
 import argparse
 import csv
+import re
 import subprocess
 import sys
+
+if __package__:
+    from .safe_paths import safe_path
+else:
+    from safe_paths import safe_path
 from collections import defaultdict
 
 
+def git_ref(value):
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]*", value):
+        raise ValueError("Referencia Git no permitida")
+    if ".." in value or "//" in value:
+        raise ValueError("Referencia Git no permitida")
+    return value
+
+
 def run(cmd):
-    return subprocess.run(cmd, check=True, capture_output=True, text=True).stdout
+    if (
+        len(cmd) == 5
+        and cmd[:3] == ["git", "diff", "--numstat"]
+        and cmd[4] == "--"
+    ):
+        base, head = cmd[3].split("...")
+        safe_cmd = ["git", "diff", "--numstat",
+                    git_ref(base) + "..." + git_ref(head), "--"]
+    elif (
+        len(cmd) == 5
+        and cmd[:2] == ["git", "log"]
+        and re.fullmatch(r"--since=[0-9]+[.]days", cmd[2])
+        and cmd[3:] == ["--numstat", "--format="]
+    ):
+        safe_cmd = ["git", "log", cmd[2], "--numstat", "--format="]
+    else:
+        raise ValueError("Comando Git no permitido")
+
+    return subprocess.run(
+        safe_cmd, check=True, capture_output=True, text=True
+    ).stdout
 
 
 def component(path):
@@ -77,7 +111,7 @@ def main():
     args = ap.parse_args()
 
     if args.mode == "pr":
-        text = run(["git", "diff", "--numstat", f"{args.base}...{args.head}"])
+        text = run(["git", "diff", "--numstat", f"{args.base}...{args.head}", "--"])
         title = f"Code churn del Pull Request ({args.base}...{args.head})"
     else:
         text = run(["git", "log", f"--since={args.days}.days", "--numstat", "--format="])
@@ -88,10 +122,10 @@ def main():
     md, warns = render(files, by_comp, args.top, args.warn_lines, title)
     print(md)
     if args.summary:
-        with open(args.summary, "a", encoding="utf-8") as f:
+        with open(safe_path(args.summary, summary=True), "a", encoding="utf-8") as f:
             f.write(md)
     if args.csv:
-        with open(args.csv, "w", newline="", encoding="utf-8") as f:
+        with open(safe_path(args.csv), "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(["archivo", "componente", "anadidas", "eliminadas", "churn"])
             for p, (a, d) in sorted(files.items(), key=lambda kv: -(kv[1][0] + kv[1][1])):

@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from unittest.mock import patch
 from contextlib import redirect_stdout, redirect_stderr
 
-from tools import churn, dora, sbom_diff
+from tools import churn, dora, sbom_diff, safe_paths
 
 
 class ChurnTests(unittest.TestCase):
@@ -43,7 +43,7 @@ class ChurnTests(unittest.TestCase):
         self.assertEqual(warnings, [("tools/a.py", 15)])
 
     def test_main_pr(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as tmp:
             csv = Path(tmp) / "churn.csv"
             md = Path(tmp) / "summary.md"
 
@@ -72,7 +72,7 @@ class ChurnTests(unittest.TestCase):
     def test_run(self):
         with patch.object(churn.subprocess, "run") as run:
             run.return_value.stdout = "resultado"
-            self.assertEqual(churn.run(["git", "status"]), "resultado")
+            self.assertEqual(churn.run(["git", "diff", "--numstat", "main...HEAD", "--"]), "resultado")
 
 
 class DoraTests(unittest.TestCase):
@@ -94,11 +94,11 @@ class DoraTests(unittest.TestCase):
     def test_github_helpers(self):
         with patch.object(dora.subprocess, "run") as run:
             run.return_value.stdout = '[{"id":1}]'
-            self.assertEqual(dora.gh_list("test"), [{"id": 1}])
+            self.assertEqual(dora.gh_list("repos/owner/repo/deployments"), [{"id": 1}])
             run.return_value.stdout = ""
-            self.assertEqual(dora.gh_list("test"), [])
+            self.assertEqual(dora.gh_list("repos/owner/repo/deployments"), [])
             run.return_value.stdout = '{"id":1}'
-            self.assertEqual(dora.gh_obj("test"), {"id": 1})
+            self.assertEqual(dora.gh_obj("repos/owner/repo/commits/abc1234"), {"id": 1})
 
     def test_affected_version(self):
         self.assertEqual(dora.affected_version("Versión afectada: SHA-ABC1234"), "sha-abc1234")
@@ -211,7 +211,7 @@ class DoraTests(unittest.TestCase):
         self.assertEqual(result[0]["label"], "incident")
 
     def test_main(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as tmp:
             out = Path(tmp) / "dora.json"
             md = Path(tmp) / "dora.md"
 
@@ -242,7 +242,7 @@ class SbomTests(unittest.TestCase):
         }
 
     def test_load(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as tmp:
             path = Path(tmp) / "sbom.json"
 
             components = [
@@ -257,7 +257,7 @@ class SbomTests(unittest.TestCase):
             self.assertEqual(dict(sbom_diff.load(path)), {"Polly": {"8.4.1"}})
 
     def test_diff(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as tmp:
             base = Path(tmp) / "base.json"
             head = Path(tmp) / "head.json"
             output = Path(tmp) / "output.txt"
@@ -296,6 +296,53 @@ class SbomTests(unittest.TestCase):
         with patch.object(sys, "argv", ["sbom_diff.py"]):
             with redirect_stderr(io.StringIO()):
                 self.assertEqual(sbom_diff.main(), 2)
+
+
+
+class SecurityTests(unittest.TestCase):
+
+    def test_invalid_git_ref(self):
+        for value in ("--help", "../main", "main;echo", "a..b"):
+            with self.assertRaises(ValueError):
+                churn.git_ref(value)
+
+    def test_valid_git_ref(self):
+        self.assertEqual(churn.git_ref("origin/main"), "origin/main")
+
+    def test_invalid_git_command(self):
+        with self.assertRaises(ValueError):
+            churn.run(["git", "status"])
+
+    def test_invalid_github_endpoint(self):
+        for value in ("--help", "../test", "https://example.com"):
+            with self.assertRaises(ValueError):
+                dora.validate_endpoint(value)
+
+    def test_github_path_traversal(self):
+        with self.assertRaises(ValueError):
+            dora.validate_endpoint("repos/owner/repo/../test")
+
+    def test_path_traversal(self):
+        with self.assertRaises(ValueError):
+            safe_paths.safe_path("../outside.json")
+
+    def test_valid_path(self):
+        self.assertEqual(
+            safe_paths.safe_path("report.json"),
+            Path.cwd() / "report.json"
+        )
+
+    def test_github_summary(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            summary = Path(tmp) / "summary.md"
+            with patch.dict(
+                safe_paths.os.environ,
+                {"GITHUB_STEP_SUMMARY": str(summary)}
+            ):
+                self.assertEqual(
+                    safe_paths.safe_path(summary, summary=True),
+                    summary.resolve()
+                )
 
 
 if __name__ == "__main__":

@@ -20,11 +20,12 @@ concurrency:
 
 permissions:
   contents: read
-  packages: write
-  deployments: write
 
 jobs:
   build:
+    permissions:
+      contents: read
+      packages: write
     name: Construir y publicar la imagen (una vez)
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -56,6 +57,9 @@ jobs:
           cache-to: type=gha,mode=max
 
   deploy-staging:
+    permissions:
+      contents: read
+      packages: read
     name: Desplegar en staging
     needs: build
     if: github.event_name == 'push' || github.event.inputs.target == 'staging'
@@ -85,6 +89,9 @@ jobs:
         run: curl --retry 30 --retry-delay 3 --retry-all-errors -fsS "http://localhost:$HOST_PORT/health"
 
   deploy-production:
+    permissions:
+      contents: read
+      packages: read
     name: Desplegar en produccion
     needs: build
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.target == 'production'

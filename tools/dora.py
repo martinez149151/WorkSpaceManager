@@ -14,6 +14,11 @@ import re
 import statistics
 import subprocess
 import sys
+
+if __package__:
+    from .safe_paths import safe_path
+else:
+    from safe_paths import safe_path
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 
@@ -36,13 +41,26 @@ def decode_many(text):
     return items
 
 
+def validate_endpoint(path):
+    pattern = (
+        r"repos/[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+/"
+        r"[A-Za-z0-9_./-]+"
+        r"(?:[?][A-Za-z0-9_=&.-]+)?"
+    )
+    if not re.fullmatch(pattern, path):
+        raise ValueError("Endpoint GitHub no permitido")
+    if any(part in (".", "..") for part in path.split("?")[0].split("/")):
+        raise ValueError("Endpoint GitHub no permitido")
+    return path
+
+
 def gh_list(path):
-    out = subprocess.run(["gh", "api", path, "--paginate"], check=True, capture_output=True, text=True).stdout
+    out = subprocess.run(["gh", "api", "--paginate", "--", validate_endpoint(path)], check=True, capture_output=True, text=True).stdout
     return decode_many(out) if out.strip() else []
 
 
 def gh_obj(path):
-    out = subprocess.run(["gh", "api", path], check=True, capture_output=True, text=True).stdout
+    out = subprocess.run(["gh", "api", "--", validate_endpoint(path)], check=True, capture_output=True, text=True).stdout
     return json.loads(out)
 
 
@@ -182,12 +200,12 @@ def main():
     issues = fetch_issues(args.repo)
     metrics = compute(deployments, lead_times, issues, datetime.now(timezone.utc), args.days)
 
-    with open(args.out, "w", encoding="utf-8") as f:
+    with open(safe_path(args.out), "w", encoding="utf-8") as f:
         json.dump(metrics, f, indent=2, ensure_ascii=False)
     md = to_markdown(metrics, args.environment)
     print(md)
     if args.summary:
-        with open(args.summary, "a", encoding="utf-8") as f:
+        with open(safe_path(args.summary, summary=True), "a", encoding="utf-8") as f:
             f.write(md)
     return 0
 

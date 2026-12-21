@@ -52,19 +52,27 @@ jobs:
           dotnet-version: 8.0.x
       - name: Restaurar dependencias NuGet
         run: dotnet restore WorkSpaceManager.sln --locked-mode
-      - name: Instalar Syft y Grype
-        run: |
-          curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh | sh -s -- -b /usr/local/bin
-          curl -sSfL https://raw.githubusercontent.com/anchore/grype/main/install.sh | sh -s -- -b /usr/local/bin
+      - name: Instalar Syft
+        id: syft
+        uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+      - name: Instalar Grype
+        id: grype
+        uses: anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
       - name: Generar el SBOM (CycloneDX)
-        run: syft dir:WorkSpaceManager_FullStack/src -o cyclonedx-json=sbom.cdx.json
+        env:
+          SYFT_CMD: ${{ steps.syft.outputs.cmd }}
+        run: |
+          "$SYFT_CMD" dir:WorkSpaceManager_FullStack/src -o cyclonedx-json=sbom.cdx.json
       - name: Guardar el SBOM
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: sbom-cyclonedx
           path: sbom.cdx.json
       - name: Vulnerabilidades del SBOM (falla con criticas corregibles)
-        run: grype sbom:sbom.cdx.json --only-fixed --fail-on critical
+        env:
+          GRYPE_CMD: ${{ steps.grype.outputs.cmd }}
+        run: |
+          "$GRYPE_CMD" sbom:sbom.cdx.json --only-fixed --fail-on critical
       - name: Licencias (bloquea GPL y AGPL)
         run: |
           dotnet tool install --global nuget-license --version 3.0.0
@@ -101,11 +109,14 @@ jobs:
           ref: ${{ github.base_ref }}
           path: base
       - name: Instalar Syft
-        run: curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh | sh -s -- -b /usr/local/bin
+        id: syft
+        uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
       - name: Generar los dos SBOM
+        env:
+          SYFT_CMD: ${{ steps.syft.outputs.cmd }}
         run: |
-          syft dir:base/WorkSpaceManager_FullStack/src -o cyclonedx-json=base.cdx.json
-          syft dir:head/WorkSpaceManager_FullStack/src -o cyclonedx-json=head.cdx.json
+          "$SYFT_CMD" dir:base/WorkSpaceManager_FullStack/src -o cyclonedx-json=base.cdx.json
+          "$SYFT_CMD" dir:head/WorkSpaceManager_FullStack/src -o cyclonedx-json=head.cdx.json
       - name: Comparar
         id: diff
         run: python3 head/tools/sbom_diff.py base.cdx.json head.cdx.json > diff.md

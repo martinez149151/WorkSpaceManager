@@ -7,11 +7,16 @@ Si existe GITHUB_OUTPUT, escribe changed=true|false.
 import json
 import os
 import sys
+
+if __package__:
+    from .safe_paths import safe_path
+else:
+    from safe_paths import safe_path
 from collections import defaultdict
 
 
 def load(path):
-    with open(path, encoding="utf-8") as f:
+    with open(safe_path(path), encoding="utf-8") as f:
         data = json.load(f)
     comps = defaultdict(set)
     for c in data.get("components", []):
