@@ -11,7 +11,7 @@ services:
       Keycloak__Realm: ${KEYCLOAK_REALM:-alpha-bank-realm}
       Keycloak__Audience: ${KEYCLOAK_AUDIENCE:-workspace-manager-api}
     ports:
-      - "${HOST_PORT:?Falta HOST_PORT}:8080"
+      - "127.0.0.1:${HOST_PORT:?Falta HOST_PORT}:8080"
     networks:
       - wsm-net
 

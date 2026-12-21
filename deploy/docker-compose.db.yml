@@ -9,7 +9,7 @@ services:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: ${SA_PASSWORD:?Falta SA_PASSWORD}
     ports:
-      - "14330:1433"
+      - "127.0.0.1:14330:1433"
     volumes:
       - sqldata:/var/opt/mssql
     networks:

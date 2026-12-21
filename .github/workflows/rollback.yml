@@ -14,9 +14,11 @@ permissions:
   contents: read
   issues: write
   deployments: write
+  packages: read
 
 jobs:
   rollback:
+    if: github.ref == 'refs/heads/main'
     name: Restaurar produccion
     runs-on: [self-hosted, poc-prod]
     timeout-minutes: 15
