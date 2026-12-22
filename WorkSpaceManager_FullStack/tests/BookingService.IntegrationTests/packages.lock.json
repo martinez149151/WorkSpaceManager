@@ -617,6 +617,19 @@
         "resolved": "13.0.1",
         "contentHash": "ppPFpBcvxdsfUonNcvITKqLl3bqxWbDCZIzDWHzjpdAHRFfZe0Dw9HmA0+za13IdyrgJwpkDTDA9fHaxOrt20A=="
       },
+      "Polly": {
+        "type": "Transitive",
+        "resolved": "8.4.1",
+        "contentHash": "kBxql53peR0bjxeEuuY114GD2rmC0tkUwE1xuKUlnd74ULEsGu3OwcLH56KkwxBPUbOysPa7stT9SJ6pKGTzlg==",
+        "dependencies": {
+          "Polly.Core": "8.4.1"
+        }
+      },
+      "Polly.Core": {
+        "type": "Transitive",
+        "resolved": "8.4.1",
+        "contentHash": "bg4kE7mFwXc6FJ8NLknTgVgLAMlbToWC7vpdqAITv8lPzKpp9v7aWJPc04GRoZQaJhVY/tdr8K2/VW2aTmaA1Q=="
+      },
       "Swashbuckle.AspNetCore": {
         "type": "Transitive",
         "resolved": "6.5.0",
@@ -855,6 +868,7 @@
           "Microsoft.EntityFrameworkCore": "[8.0.0, )",
           "Microsoft.EntityFrameworkCore.SqlServer": "[8.0.0, )",
           "Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore": "[8.0.0, )",
+          "Polly": "[8.4.1, )",
           "Swashbuckle.AspNetCore": "[6.5.0, )",
           "WorkSpaceManager.Shared.Common": "[1.0.0, )",
           "WorkSpaceManager.Shared.DTOs": "[1.0.0, )",
